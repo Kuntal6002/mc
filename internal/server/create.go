@@ -4,26 +4,32 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
+
+	"github.com/Kuntal6002/mc/internal/manifest"
 )
 
+// Create creates a new Minecraft server on disk.
+
 func Create(name string) error {
+	// Validate the requested server name.
 	if name == "" {
 		return fmt.Errorf("server name cannot be empty")
 	}
 
 	serverDir := filepath.Join("servers", name)
 
-	// Check if server already exists
+	// Prevent accidentally overwriting an existing server.
 	if _, err := os.Stat(serverDir); err == nil {
 		return fmt.Errorf("server %q already exists", name)
 	}
 
-	// Create root directory
+	// Create the server root directory.
 	if err := os.MkdirAll(serverDir, 0755); err != nil {
 		return err
 	}
 
-	// Create subdirectories
+	// Initialize the standard directory layout.
 	dirs := []string{
 		"logs",
 		"plugins",
@@ -39,15 +45,30 @@ func Create(name string) error {
 		}
 	}
 
-	// Create eula.txt
+	// Create the default Minecraft configuration files.
 	eula := filepath.Join(serverDir, "eula.txt")
 	if err := os.WriteFile(eula, []byte("eula=false\n"), 0644); err != nil {
 		return err
 	}
 
-	// Create server.properties
 	props := filepath.Join(serverDir, "server.properties")
 	if err := os.WriteFile(props, []byte{}, 0644); err != nil {
+		return err
+	}
+
+	// Persist the server metadata.
+	m := manifest.Manifest{
+		Name:      name,
+		Type:      "vanilla",
+		Version:   "",
+		Java:      "",
+		CreatedAt: time.Now().UTC(),
+	}
+
+	if err := manifest.Write(
+		filepath.Join(serverDir, "manifest.yaml"),
+		m,
+	); err != nil {
 		return err
 	}
 
