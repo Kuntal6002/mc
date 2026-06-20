@@ -39,6 +39,7 @@ func init() {
 		versionCmd,
 		listCmd,
 		infoCmd,
+		installCmd,
 	)
 }
 

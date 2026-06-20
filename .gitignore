@@ -1,0 +1,8 @@
+servers/*
+# Runtime data
+servers/
+
+# Build artifacts
+mc
+*.exe
+*.out
