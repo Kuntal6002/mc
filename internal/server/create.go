@@ -13,8 +13,8 @@ import (
 
 func Create(name string) error {
 	// Validate the requested server name.
-	if name == "" {
-		return fmt.Errorf("server name cannot be empty")
+	if err:= ValidateName(name); err != nil {
+		return err
 	}
 
 	serverDir := filepath.Join("servers", name)
