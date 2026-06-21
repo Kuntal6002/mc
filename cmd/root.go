@@ -40,6 +40,7 @@ func init() {
 		listCmd,
 		infoCmd,
 		installCmd,
+		runCmd,
 	)
 }
 
