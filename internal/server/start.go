@@ -5,17 +5,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"syscall"
+
 	"github.com/Kuntal6002/mc/internal/process"
 )
 
 func Start(serverName string) error {
-
-
-	//Validate Server Name
-	if err := ValidateName(serverName); err != nil {
-		return err
-	}
-
 	srvName,err:=Get(serverName)
 	if err!=nil{
 		return err
@@ -40,6 +35,30 @@ func Start(serverName string) error {
 
 	//Set command director to Server's actual path
 	cmd.Dir = srvName.Path
+
+	//Check Pid is there or not
+	pid,err:= process.Read(srvName.Path)
+	if os.IsNotExist(err){
+		fmt.Println("No Pid file found")
+	}else if err!=nil{
+		return err
+	}
+
+	if pid!=0{
+		proc,err := os.FindProcess(pid)
+		if err!=nil{
+			return err
+		}
+		if err:= proc.Signal(syscall.Signal(0));err==nil{
+			return fmt.Errorf("Server is already Running")
+		}else{
+			fmt.Printf("Found stale PID. Removing...")
+			if err := process.Delete(srvName.Path); err != nil {
+    			return err
+			}
+		}
+
+	}
 
 	if err := cmd.Start(); err != nil {
 		return err

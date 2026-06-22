@@ -7,8 +7,8 @@ import (
 
 )
 var runCmd= &cobra.Command{
-	Use:   "run <server>",
-	Short: "run Jar for a Minecraft server",
+	Use:   "start <server>",
+	Short: "Start a Minecraft server",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		serverName := args[0]

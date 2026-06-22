@@ -33,15 +33,5 @@ func Execute() {
 	}
 }
 
-func init() {
-	rootCmd.AddCommand(
-		createCmd,
-		versionCmd,
-		listCmd,
-		infoCmd,
-		installCmd,
-		runCmd,
-	)
-}
 
 

@@ -9,7 +9,7 @@ import (
 
 var listCmd = &cobra.Command{
 	Use:   "list",
-	Short: "List all Mincraft Servers",
+	Short: "List all Mincraft servers",
 	RunE: func(cmd *cobra.Command, args []string) error {
 
 		// Call server.Get(name)
@@ -42,4 +42,8 @@ var listCmd = &cobra.Command{
 
 		return nil
 	},
+}
+
+func init(){
+	rootCmd.AddCommand(listCmd)
 }
