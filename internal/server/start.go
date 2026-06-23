@@ -4,9 +4,11 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"syscall"
 
+	"github.com/Kuntal6002/mc/internal/logs"
 	"github.com/Kuntal6002/mc/internal/process"
 )
 
@@ -60,14 +62,74 @@ func Start(serverName string) error {
 
 	}
 
-	if err := cmd.Start(); err != nil {
-		return err
-	}
-
-	if err := process.Write(srvName.Path,cmd.Process.Pid); err != nil {
-		return err
-	}
-
-	return nil
+stdout, err := cmd.StdoutPipe()
+if err != nil {
+	return err
 }
 
+stderr, err := cmd.StderrPipe()
+if err != nil {
+	return err
+}
+
+
+if err := cmd.Start(); err != nil {
+	return err
+}
+
+if err := process.Write(srvName.Path, cmd.Process.Pid); err != nil {
+	return err
+}
+
+// Start streaming logs.
+go logs.Stream(stdout)
+go logs.Stream(stderr)
+
+
+// Channel to notify when Java exits.
+exitCh := make(chan error)
+//Channel to take input from Keyboard and notify main to kill Java Server
+signalCh := make(chan os.Signal,1)
+
+//Wait for Ctrl-C command
+signal.Notify(signalCh,os.Interrupt,syscall.SIGTERM)
+
+
+// Wait for the process in another goroutine.
+go func() {
+	exitCh <- cmd.Wait()
+}()
+
+defer signal.Stop(signalCh)
+
+select {
+	case <-signalCh:
+		if err := cmd.Process.Signal(os.Interrupt); err != nil {
+        	return err
+    	}
+
+		err:= <-exitCh
+		// Cleanup.
+		if delErr := process.Delete(srvName.Path); delErr != nil {
+			return delErr
+		}
+		return err
+
+	case err := <-exitCh:
+		if delErr := process.Delete(srvName.Path); delErr != nil {
+			return delErr
+		}
+		// Block until Java exits.
+		fmt.Printf("Server %q exited\n", serverName)
+		return err
+	}
+}
+//TODO
+// Milestone 9 TODO
+
+// - [ ] Stream stderr
+// - [ ] Event-based log channel
+// - [ ] Timeout before SIGKILL
+// - [ ] Refactor supervisor package
+// - [ ] Better cleanup
+// - [ ] Structured logging
