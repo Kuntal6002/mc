@@ -1,7 +1,7 @@
 servers/*
 # Runtime data
 servers/
-
+server/survival
 # Build artifacts
 mc
 *.exe
